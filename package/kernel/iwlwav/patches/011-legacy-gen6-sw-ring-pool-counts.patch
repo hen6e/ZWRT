@@ -13,7 +13,7 @@ but otherwise aborts asynchronously while setting up its data path.
 
 --- a/wireless/driver/hw_mmb.c
 +++ b/wireless/driver/hw_mmb.c
-@@ -6655,11 +6655,23 @@
+@@ -6655,12 +6655,24 @@
    umi_params->hostEndianessMode      = (val == HOST_TO_MAC32(val)) ? HOST_ENDIANESS_MODE_LE :
                                                                       HOST_ENDIANESS_MODE_BE;
  #if MTLK_USE_DIRECTCONNECT_DP_API
