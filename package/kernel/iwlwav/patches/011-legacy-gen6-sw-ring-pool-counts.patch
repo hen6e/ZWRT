@@ -13,13 +13,7 @@ but otherwise aborts asynchronously while setting up its data path.
 
 --- a/wireless/driver/hw_mmb.c
 +++ b/wireless/driver/hw_mmb.c
-@@ -6655,12 +6655,24 @@
-   umi_params->hostEndianessMode      = (val == HOST_TO_MAC32(val)) ? HOST_ENDIANESS_MODE_LE :
-                                                                      HOST_ENDIANESS_MODE_BE;
- #if MTLK_USE_DIRECTCONNECT_DP_API
-   if (mtlk_mmb_dcdp_path_available(hw))
-     umi_params->hdOwnBitValue        = WLAN_HOST_OWN_BIT_VALUE;
-   else
+@@ -6661,6 +6661,18 @@
  #endif
    umi_params->hdOwnBitValue          = MTLK_OWNER_FW;
    umi_params->loggerRxSid            = HOST_TO_MAC16(hw->logger_sid);
