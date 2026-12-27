@@ -39,7 +39,9 @@ define KernelPackage/iwlwav/description
 endef
 
 # Same vendor Kconfig options used by the upstream OpenWrt port.  DirectConnect
-# is intentionally off so packets use Linux's normal network stack.
+# is intentionally off so packets use Linux's normal network stack.  On arm64,
+# the backports UAPI include shadows the kernel compat event definitions, so
+# provide the two 32-bit-compat layout sizes used by iw_handler.h.
 IWLWAV_CFLAGS := \
 	-DCPTCFG_IWLWAV_MODULE=1 \
 	-DCPTCFG_IWLWAV_BUS_PCI_PCIE=1 \
@@ -50,7 +52,9 @@ IWLWAV_CFLAGS := \
 	-DCPTCFG_IWLWAV_MAX_DLEVEL=1 \
 	-DCPTCFG_IWLWAV_TXMM_HISTORY_LENGTH=0 \
 	-DCPTCFG_IWLWAV_TRACER_HISTORY_LENGTH=0 \
-	-DCPTCFG_IWLWAV_AVM_HE160_NSS_FIX_TO_TWO=1
+	-DCPTCFG_IWLWAV_AVM_HE160_NSS_FIX_TO_TWO=1 \
+	-DIW_EV_COMPAT_LCP_LEN=4 \
+	-DIW_EV_COMPAT_POINT_LEN=8
 
 NOSTDINC_FLAGS := \
 	$(KERNEL_NOSTDINC_FLAGS) \
