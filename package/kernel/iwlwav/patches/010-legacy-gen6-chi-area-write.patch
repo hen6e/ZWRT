@@ -36,7 +36,7 @@ reading back a legacy vector area.
    /* cleanup cached values */
    memset (&hw->chi_area, 0, sizeof(hw->chi_area));
  
-@@ -3962,7 +3969,36 @@
+@@ -3962,7 +3969,37 @@
    else
    {
      _wave_hw_cfg_nosnooping_set(hw, PCIE_NO_SNOOPING_MODE_DISABLE);
@@ -54,7 +54,8 @@ reading back a legacy vector area.
 +
 +    legacy_cfg[0] = hw->fw_card_cfg.words[0];
 +    legacy_cfg[1] = hw->fw_card_cfg.words[1];
-+    legacy_cfg[2] = hw->fw_card_cfg.words[2];
++    /* Legacy firmware only knows FPGA=0 / PDXP=1; real ASIC uses 0. */
++    legacy_cfg[2] = TEST_PLATFORM_TYPE_FPGA;
 +    legacy_cfg[3] = hw->fw_card_cfg.words[3];
 +    legacy_cfg[4] = hw->fw_card_cfg.words[4];
 +    legacy_cfg[5] = hw->fw_card_cfg.words[6]; /* new u32PcieNoSnooping */
