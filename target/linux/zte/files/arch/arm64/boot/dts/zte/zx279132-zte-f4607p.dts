@@ -102,7 +102,6 @@
 		led@5 {
 			reg = <5>;
 			label = "green:wlan";
-			linux,default-trigger = "phy0tpt";
 		};
 
 		led@6 {

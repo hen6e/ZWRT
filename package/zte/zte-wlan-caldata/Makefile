@@ -4,14 +4,14 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=zte-wlan-caldata
 PKG_VERSION:=1.0.0
-PKG_RELEASE:=7
+PKG_RELEASE:=6
 
 include $(INCLUDE_DIR)/package.mk
 
 define Package/zte-wlan-caldata
   SECTION:=utils
   CATEGORY:=Utilities
-  TITLE:=ZTE factory WLAN JFFS2 calibration extractor
+  TITLE:=ZTE MT7916/MT7915 factory WLAN EEPROM calibration extractor
   DEPENDS:=@(TARGET_zte||TARGET_zx279131) +zlib
   PROVIDES:=zte-mtwifi-support
 endef
@@ -23,8 +23,7 @@ define Package/zte-wlan-caldata/description
   JFFS2 CRC32 verification (including recovery of factory EEPROM fragments
   retained in truncated/zeroed OEM "caldata" JFFS2 files) and seeds board-unique 2.4 GHz / 5 GHz MAC addresses
   from "parameter tags" / "parameter-tags" / "wlan" / "wlan_ext" (raw or JFFS2
-  /paramtag TAGH0201) in RAM without modifying flash.  Also supports generic
-  read-only JFFS2 file extraction (-x) for WAV654 cal_wlan0.bin on F4607P.
+  /paramtag TAGH0201) in RAM without modifying flash.
 endef
 
 define Build/Prepare
