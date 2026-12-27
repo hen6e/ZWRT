@@ -37,4 +37,4 @@ but otherwise aborts asynchronously while setting up its data path.
 +  }
  
    ILOG0_SDD("%s: Initializing data path (card_idx:%d, logger_sid:%d)",
-            mtlk_df_user_get_name(df_user), hw->card_idx, hw->logger_sid);
+             mtlk_df_user_get_name(df_user), hw->card_idx, hw->logger_sid);
