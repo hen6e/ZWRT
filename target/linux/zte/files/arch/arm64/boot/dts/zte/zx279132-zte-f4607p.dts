@@ -29,7 +29,8 @@
 
 	chosen {
 		stdout-path = "serial0:115200n8";
-		bootargs = "console=ttyAMA0,115200n8 earlycon=pl011,0x10d0d000";
+		/* Single-node SoC: avoid the generic fake-NUMA boot path. */
+		bootargs = "console=ttyAMA0,115200n8 earlycon=pl011,0x10d0d000 numa=off";
 	};
 
 	memory@80000000 {
