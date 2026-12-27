@@ -29,8 +29,11 @@
 
 	chosen {
 		stdout-path = "serial0:115200n8";
-		/* Single-node SoC: avoid the generic fake-NUMA boot path. */
-		bootargs = "console=ttyAMA0,115200n8 earlycon=pl011,0x10d0d000 numa=off";
+		/*
+		 * The target uses CONFIG_CMDLINE_FORCE; the effective bring-up
+		 * override (numa=off cma=0) is applied by the image build hook.
+		 */
+		bootargs = "console=ttyAMA0,115200n8 earlycon=pl011,0x10d0d000";
 	};
 
 	memory@80000000 {

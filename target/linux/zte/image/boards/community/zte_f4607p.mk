@@ -7,6 +7,13 @@
 # can be loaded with OEM `xmodem 0x88000000` (or TFTP when a link is available)
 # and started with `bootm 0x88000000#conf@132SG`.
 
+define Build/f4607p-cmdline
+	$(STAGING_DIR_HOST)/bin/python3 \
+		$(TOPDIR)/target/linux/zte/mkfw/f4607p-patch-cmdline.py \
+		"$@" "$@.new"
+	mv "$@.new" "$@"
+endef
+
 define Device/zte_f4607p
   DEVICE_VENDOR := ZTE
   DEVICE_MODEL := ZXHN F4607P
@@ -15,8 +22,8 @@ define Device/zte_f4607p
   DEVICE_DTS := zx279132-zte-f4607p
   DEVICE_DTS_CONFIG := conf@132SG
   KERNEL_NAME := Image
-  KERNEL_INITRAMFS = kernel-bin | gzip | fit-64bit gzip $$(KDIR)/image-$$(firstword $$(DEVICE_DTS)).dtb with-initrd
-  KERNEL = kernel-bin | gzip | fit-64bit gzip $$(KDIR)/image-$$(firstword $$(DEVICE_DTS)).dtb
+  KERNEL_INITRAMFS = kernel-bin | f4607p-cmdline | gzip | fit-64bit gzip $$(KDIR)/image-$$(firstword $$(DEVICE_DTS)).dtb with-initrd
+  KERNEL = kernel-bin | f4607p-cmdline | gzip | fit-64bit gzip $$(KDIR)/image-$$(firstword $$(DEVICE_DTS)).dtb
   SUPPORTED_DEVICES := zte,f4607p zte,zxhn-f4607p zte,f7607p zte,zxhn-f7607p
 
   # Keep the first bring-up initramfs small enough for serial XMODEM.  The
