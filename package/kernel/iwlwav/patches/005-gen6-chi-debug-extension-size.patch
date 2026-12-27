@@ -1,0 +1,23 @@
+From: Codex <codex@openai.com>
+Subject: [PATCH] iwlwav: accept 12-byte GEN6 CHI debug extension
+
+WAV600 GEN6 firmware reports a 12-byte CHI debug extension with three FW cores
+(LMAC0, LMAC1 and UMAC).  The unified driver uses MAX_NUM_OF_FW_CORES from
+GEN7 (4 entries / 16 bytes), causing card initialization to fail even though
+the firmware handshake succeeded.  Accept the legacy 12-byte layout on GEN6.
+
+--- a/wireless/driver/hw_mmb.c
++++ b/wireless/driver/hw_mmb.c
+@@ -3797,7 +3797,11 @@
+       ELOG_DD("Unknown CHI ext ID %d, expecting %d", ext_hdr->u32ExtensionID, p_chi_ext->ext_id);
+       return MTLK_ERR_HW;
+     }
+-    if (ext_hdr->u32ExtensionDataSize != p_chi_ext->data_size) {
++    if (ext_hdr->u32ExtensionDataSize != p_chi_ext->data_size &&
++        !(p_chi_ext->ext_id == VECTOR_AREA_VECTOR_AREA_DEBUG_EXTENSION_ID &&
++          !mtlk_hw_type_is_gen7(hw) &&
++          ext_hdr->u32ExtensionDataSize ==
++            MAX_NUM_OF_FW_CORES_G6 * sizeof(uint32))) {
+       ELOG_DDD("Wrong data size %d for CHI ext ID %d, expecting %d",
+               ext_hdr->u32ExtensionDataSize,
+               ext_hdr->u32ExtensionID, p_chi_ext->data_size);
