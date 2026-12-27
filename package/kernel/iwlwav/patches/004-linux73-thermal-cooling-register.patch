@@ -1,0 +1,23 @@
+From: Codex <codex@openai.com>
+Subject: [PATCH] iwlwav: use generic thermal cooling device registration
+
+Linux 7.3 added a u32 cdev_id argument to
+thermal_of_cooling_device_register().  The driver already owns its thermal
+zone and cooling-state policy, so register the cooling device through the
+stable generic API instead.
+
+--- a/wireless/driver/wave_thermal.c
++++ b/wireless/driver/wave_thermal.c
+@@ -464,11 +464,8 @@
+   struct wave_thermal *thermal = wave_hw_get_thermal_mgmt_data(hw);
+   char dev_name[THERMAL_NAME_LENGTH];
+-  struct pci_dev *pdev = wave_hw_mmb_get_pci_dev(hw);
+-
+   ILOG1_D("Thermal: CID-%02x Register cooling device", mtlk_hw_mmb_get_card_idx(hw));
+   mtlk_snprintf(dev_name, sizeof(dev_name), "cdev-%s", thermal_zone_device_type(thermal->tzd));
+-  thermal->cd = thermal_of_cooling_device_register(pdev->dev.of_node,
+-      dev_name, hw, &wave_cooling_ops);
++  thermal->cd = thermal_cooling_device_register(dev_name, hw, &wave_cooling_ops);
+   if (IS_ERR(thermal->cd)) {
+     pr_err("Failed to register cooling device (error %ld)",
+       PTR_ERR(thermal->cd));
