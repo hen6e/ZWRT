@@ -21,7 +21,6 @@ define Device/zte_f4607p
   KERNEL_INITRAMFS = kernel-bin | gzip | fit-64bit gzip $$(KDIR)/image-$$(firstword $$(DEVICE_DTS)).dtb with-initrd
   KERNEL = kernel-bin | gzip | fit-64bit gzip $$(KDIR)/image-$$(firstword $$(DEVICE_DTS)).dtb
   DEVICE_PACKAGES += \
-	kmod-input-gpio-keys \
 	kmod-leds-zx279133-sr \
 	kmod-iwlwav wpad-basic-mbedtls iw-full pciutils zte-wlan-caldata
   SUPPORTED_DEVICES := zte,f4607p zte,zxhn-f4607p zte,f7607p zte,zxhn-f7607p
