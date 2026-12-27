@@ -5,22 +5,23 @@
 [ "$FIRMWARE" = "cal_wlan0.bin" ] || exit 0
 [ -e "/lib/firmware/$FIRMWARE" ] && exit 0
 grep -aq 'zte,f4607p' /proc/device-tree/compatible 2>/dev/null || exit 0
+[ -x /usr/sbin/zte-wlan-caldata ] || exit 0
 
-mnt="/tmp/iwlwav-cal.$$"
-img="/tmp/iwlwav-wlan.$$.jffs2"
-mkdir -p "$mnt" /lib/firmware || exit 0
+. /lib/functions.sh
 
-# F4607P OEM layout: JFFS2 starts 0x60000 bytes into the 2 MiB wlan MTD.
-if dd if=/dev/mtd3 of="$img" bs=4096 skip=96 count=416 2>/dev/null && \
-   mount -t jffs2 -o loop,ro "$img" "$mnt" 2>/dev/null; then
-	if [ -s "$mnt/$FIRMWARE" ]; then
-		cp -f "$mnt/$FIRMWARE" "/lib/firmware/$FIRMWARE" && \
-			chmod 0644 "/lib/firmware/$FIRMWARE"
-		logger -t iwlwav-cal "extracted $FIRMWARE from F4607P wlan MTD"
-	fi
-	umount "$mnt" 2>/dev/null
+mtd_idx="$(find_mtd_index wlan)"
+[ -n "$mtd_idx" ] || exit 0
+mtd_dev="/dev/mtd${mtd_idx}"
+[ -r "$mtd_dev" ] || exit 0
+
+mkdir -p /lib/firmware || exit 0
+
+# Read the MTD character device directly and parse JFFS2 nodes in userspace;
+# this kernel's JFFS2 driver cannot mount a loop block device.
+if /usr/sbin/zte-wlan-caldata -i "$mtd_dev" -n "$FIRMWARE" -x \
+	-o "/lib/firmware/$FIRMWARE"; then
+	chmod 0644 "/lib/firmware/$FIRMWARE"
+	logger -t iwlwav-cal "extracted $FIRMWARE from F4607P wlan MTD"
 fi
 
-rm -f "$img"
-rmdir "$mnt" 2>/dev/null
 exit 0

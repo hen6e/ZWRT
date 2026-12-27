@@ -1099,6 +1099,43 @@ static int write_atomic(const char *out_path, const uint8_t *data, size_t len)
 }
 
 /*
+ * Generic read-only JFFS2 extraction for callers that already know the file
+ * name (for example the WAV654 cal_wlan0.bin on F4607P).  Unlike the MT7916
+ * path below, no MediaTek EEPROM magic or minimum size is imposed.
+ */
+static int extract_named_jffs2_from_part_buf(const uint8_t *part_buf,
+					     size_t part_len,
+					     const char *src_desc,
+					     const char *target_name,
+					     const char *out_path)
+{
+	uint8_t *file_buf;
+	size_t file_len = 0;
+
+	file_buf = extract_jffs2_file(part_buf, part_len, target_name,
+				      &file_len);
+	if (!file_buf || file_len == 0) {
+		fprintf(stderr,
+			"zte-wlan-caldata: JFFS2 file %s not found in %s\n",
+			target_name, src_desc);
+		free(file_buf);
+		return -1;
+	}
+
+	if (write_atomic(out_path, file_buf, file_len) != 0) {
+		fprintf(stderr, "zte-wlan-caldata: failed to write %s\n",
+			out_path);
+		free(file_buf);
+		return 1;
+	}
+
+	printf("zte-wlan-caldata: extracted JFFS2 %s from %s (%zu bytes) -> %s\n",
+	       target_name, src_desc, file_len, out_path);
+	free(file_buf);
+	return 0;
+}
+
+/*
  * Recovery path for ZTE OEM "caldata" nodes that were zeroed/truncated by a
  * cross-flash or factory reset: extract_jffs2_file() intentionally discards
  * all older fragments once it encounters a trailing isize==0/dsize==0
@@ -1387,10 +1424,11 @@ int main(int argc, char **argv)
 	const char *out_path = NULL;
 	const char *mt76_eeprom_path = NULL;
 	const char *jffs2_name = "caldata";
+	int generic_extract = 0;
 	int opt;
 	size_t i;
 
-	while ((opt = getopt(argc, argv, "i:p:o:e:n:")) != -1) {
+	while ((opt = getopt(argc, argv, "i:p:o:e:n:x")) != -1) {
 		switch (opt) {
 		case 'i':
 			in_path = optarg;
@@ -1407,12 +1445,21 @@ int main(int argc, char **argv)
 		case 'n':
 			jffs2_name = optarg;
 			break;
+		case 'x':
+			generic_extract = 1;
+			break;
 		default:
 			fprintf(stderr,
-				"Usage: %s [-i mtd_or_file] [-p param_file] [-n jffs2_name] [-o full_caldata] [-e mt76_4k_eeprom]\n",
+				"Usage: %s [-i mtd_or_file] [-p param_file] [-n jffs2_name] [-o full_caldata] [-e mt76_4k_eeprom] [-x]\n",
 				argv[0]);
 			return 2;
 		}
+	}
+
+	if (generic_extract && (!out_path || mt76_eeprom_path)) {
+		fprintf(stderr,
+			"zte-wlan-caldata: -x requires -o <output_file> and cannot be combined with -e\n");
+		return 2;
 	}
 
 	if (!out_path && !mt76_eeprom_path) {
@@ -1432,14 +1479,20 @@ int main(int argc, char **argv)
 			free(part_buf);
 			return 1;
 		}
-		rc = extract_from_part_buf(part_buf, part_len, in_path,
-					   jffs2_name, param_path,
-					   out_path, mt76_eeprom_path);
+		if (generic_extract)
+			rc = extract_named_jffs2_from_part_buf(part_buf, part_len,
+							in_path, jffs2_name,
+							out_path);
+		else
+			rc = extract_from_part_buf(part_buf, part_len, in_path,
+						   jffs2_name, param_path,
+						   out_path, mt76_eeprom_path);
 		free(part_buf);
 		if (rc < 0) {
-			fprintf(stderr,
-				"zte-wlan-caldata: no valid MT7916 caldata found in %s\n",
-				in_path);
+			if (!generic_extract)
+				fprintf(stderr,
+					"zte-wlan-caldata: no valid MT7916 caldata found in %s\n",
+					in_path);
 			return 1;
 		}
 		return rc;
@@ -1457,15 +1510,25 @@ int main(int argc, char **argv)
 		if (!part_buf)
 			continue;
 
-		rc = extract_from_part_buf(part_buf, part_len, mtd_desc,
-					   jffs2_name, param_path,
-					   out_path, mt76_eeprom_path);
+		if (generic_extract)
+			rc = extract_named_jffs2_from_part_buf(part_buf, part_len,
+								mtd_desc, jffs2_name,
+								out_path);
+		else
+			rc = extract_from_part_buf(part_buf, part_len, mtd_desc,
+						   jffs2_name, param_path,
+						   out_path, mt76_eeprom_path);
 		free(part_buf);
 		if (rc >= 0)
 			return rc;
 	}
 
-	fprintf(stderr,
-		"zte-wlan-caldata: no valid MT7916 caldata found in wlan/wlan_ext/usercfg\n");
+	if (generic_extract)
+		fprintf(stderr,
+			"zte-wlan-caldata: JFFS2 file %s not found in wlan/wlan_ext/usercfg\n",
+			jffs2_name);
+	else
+		fprintf(stderr,
+			"zte-wlan-caldata: no valid MT7916 caldata found in wlan/wlan_ext/usercfg\n");
 	return 1;
 }

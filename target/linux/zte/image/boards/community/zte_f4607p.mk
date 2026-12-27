@@ -20,7 +20,7 @@ define Device/zte_f4607p
   DEVICE_DTS_CONFIG := conf@132SG
   KERNEL_INITRAMFS = kernel-bin | gzip | fit-64bit gzip $$(KDIR)/image-$$(firstword $$(DEVICE_DTS)).dtb with-initrd
   KERNEL = kernel-bin | gzip | fit-64bit gzip $$(KDIR)/image-$$(firstword $$(DEVICE_DTS)).dtb
-  DEVICE_PACKAGES += kmod-iwlwav wpad-basic-mbedtls iw-full pciutils
+  DEVICE_PACKAGES += kmod-iwlwav wpad-basic-mbedtls iw-full pciutils zte-wlan-caldata
   SUPPORTED_DEVICES := zte,f4607p zte,zxhn-f4607p zte,f7607p zte,zxhn-f7607p
 
   # RAM-only until flash persistence and rollback are verified on hardware.
