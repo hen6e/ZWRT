@@ -1,0 +1,101 @@
+From: Codex <codex@openai.com>
+Subject: [PATCH] iwlwav: normalize legacy GEN6 CHI basic layout
+
+Older WAV600 GEN6 firmware uses the pre-sDAT CHI basic layout.  In that
+layout sDAT occupies 16 bytes after sFifoQ, all following ring and pool
+descriptors are shifted by 16 bytes, and sPdPOOL only has its original seven
+fields.  The total basic-area size and the magic offset are unchanged.
+
+Detect this layout from the RD pool fields and normalize it into the current
+VECTOR_AREA_BASIC representation before parsing extensions and starting the
+card.  The unused PdSource fields are left zero because the data path code
+that consumes them is only built with DirectConnect enabled.
+
+--- a/wireless/driver/hw_mmb.c
++++ b/wireless/driver/hw_mmb.c
+@@ -3822,6 +3822,77 @@
+ #endif /* #if (IWLWAV_RTLOG_FLAGS & RTLF_REMOTE_ENABLED) */
+ 
+   return MTLK_ERR_OK;
++}
++
++
++/*
++ * Older WAV600 GEN6 firmware uses the pre-sDAT CHI basic layout.  Compared
++ * with the current layout, sDAT occupies 16 bytes after sFifoQ, all following
++ * descriptors are shifted by 16 bytes, and sPdPOOL only has its original
++ * seven fields.  The total basic-area size and the magic offset are unchanged.
++ */
++static bool
++_wave_chi_area_is_legacy_gen6(const VECTOR_AREA_BASIC *basic)
++{
++  uint32 words[sizeof(VECTOR_AREA_BASIC) / sizeof(uint32)];
++  uint32 rd_base, rd_size, num_rds, num_mgmt, first_mgmt, max_pds;
++
++  MTLK_STATIC_ASSERT(sizeof(VECTOR_AREA_BASIC) == 0xec);
++  memcpy(words, basic, sizeof(words));
++
++  /* In the legacy layout word 44 is sRdPOOL.u32RdPoolBaseAddress. */
++  rd_base    = words[0xb0 / sizeof(uint32)];
++  rd_size    = words[0xb4 / sizeof(uint32)];
++  num_rds    = words[0xc0 / sizeof(uint32)];
++  num_mgmt   = words[0xc4 / sizeof(uint32)];
++  first_mgmt = words[0xc8 / sizeof(uint32)];
++  max_pds    = words[0xe4 / sizeof(uint32)];
++
++  return rd_base > 0x10000 &&
++         rd_size > 0 && rd_size <= 0x1000 &&
++         num_rds > 0 && num_rds <= 0x100000 &&
++         num_mgmt > 0 && num_mgmt <= num_rds &&
++         first_mgmt < num_rds &&
++         max_pds > 0 && max_pds <= 0x100000;
++}
++
++static void
++_wave_chi_area_normalize_legacy_gen6(mtlk_hw_t *hw)
++{
++  VECTOR_AREA_BASIC *basic = &hw->chi_area.sBasic;
++  VECTOR_AREA_BASIC old;
++  uint32 old_pd[7];
++  uint32 old_magic;
++  const uint8 *old_bytes = (const uint8 *)&old;
++
++  if (!_wave_chi_area_is_legacy_gen6(basic))
++    return;
++
++  memcpy(&old, basic, sizeof(old));
++  memcpy(old_pd, old_bytes + 0xcc, sizeof(old_pd));
++  memcpy(&old_magic, old_bytes + 0xe8, sizeof(old_magic));
++
++  memset(basic, 0, sizeof(*basic));
++  memcpy(&basic->sFifoQ, old_bytes + 0x00, sizeof(basic->sFifoQ));
++  memcpy(&basic->sMAN, old_bytes + 0x20, sizeof(basic->sMAN));
++  memcpy(&basic->sDBG, old_bytes + 0x30, sizeof(basic->sDBG));
++  memcpy(&basic->sBSS, old_bytes + 0x40, sizeof(basic->sBSS));
++  memcpy(&basic->sTxRING, old_bytes + 0x50, sizeof(basic->sTxRING));
++  memcpy(&basic->sRxRING, old_bytes + 0x68, sizeof(basic->sRxRING));
++  memcpy(&basic->sMangTxRING, old_bytes + 0x80, sizeof(basic->sMangTxRING));
++  memcpy(&basic->sMangRxRING, old_bytes + 0x98, sizeof(basic->sMangRxRING));
++  memcpy(&basic->sRdPOOL, old_bytes + 0xb0, sizeof(basic->sRdPOOL));
++
++  basic->sPdPOOL.u32PdPoolBaseAddress = old_pd[0];
++  basic->sPdPOOL.u32DataPdPoolOffsetFromBaseAddress = old_pd[1];
++  basic->sPdPOOL.u32PdSizeInBytes = old_pd[2];
++  basic->sPdPOOL.u32PayloadAddressOffsetInPd = old_pd[3];
++  basic->sPdPOOL.u32NextPdPointerOffsetInPd = old_pd[4];
++  basic->sPdPOOL.u32NextPdPointerFieldMask = old_pd[5];
++  basic->sPdPOOL.u32MaxNumOfAvailablePds = old_pd[6];
++  basic->u32Magic = old_magic;
++
++  ILOG0_V("Detected legacy GEN6 CHI basic layout; normalized to current layout");
+ }
+ 
+ 
+@@ -3970,6 +4041,7 @@
+ 
+     if (wait_res != MTLK_HW_INIT_EVT_WAIT_RES_FAILED &&
+         hw->chi_area.sBasic.u32Magic == HOST_MAGIC) {
++      _wave_chi_area_normalize_legacy_gen6(hw);
+       res = _wave_chi_extension_parse(hw);
+       if (MTLK_ERR_OK != res) {
+         ELOG_V("Failed to parse CHI extensions");
