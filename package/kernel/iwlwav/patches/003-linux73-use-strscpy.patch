@@ -1,0 +1,17 @@
+From: Codex <codex@openai.com>
+Subject: [PATCH] iwlwav: replace removed kernel strncpy with strscpy
+
+Linux 7.3 no longer exports strncpy() to kernel modules.  strscpy() has the
+same bounded-copy purpose here and always NUL-terminates the sniffer name.
+
+--- a/wireless/driver/mtlk_df_user.c
++++ b/wireless/driver/mtlk_df_user.c
+@@ -1965,7 +1965,8 @@
+         df_user->sniffer->pcap_encap = PCAP_ENCAP_ETHER;
+         df_user->sniffer->pcap_protocol = PCAP_ENCAP_ETHER;
+-        strncpy(df_user->sniffer->name, mtlk_df_user_get_name(df_user), sizeof(df_user->sniffer->name)-1);
++        strscpy(df_user->sniffer->name, mtlk_df_user_get_name(df_user),
++                sizeof(df_user->sniffer->name));
+ 
+         ret = register_avm_net_trace_device(df_user->sniffer);
+         printk(KERN_ERR "Register net trace device '%s' %s (%s).\n",
