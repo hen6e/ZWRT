@@ -20,8 +20,8 @@ but otherwise aborts asynchronously while setting up its data path.
 +
 +  if (hw->legacy_chi_layout) {
 +    ILOG0_DDDD("Legacy GEN6 SW data path: rxHds=%u txHds=%u, using CHI pool rx=%u tx=%u",
-+                LE16_TO_CPU(umi_params->numOfAllocatedRxHds),
-+                LE16_TO_CPU(umi_params->numOfAllocatedTxHds),
++                (uint16)umi_params->numOfAllocatedRxHds,
++                (uint16)umi_params->numOfAllocatedTxHds,
 +                hw->chi_area.sBasic.sRdPOOL.u32NumRdsInPool,
 +                hw->chi_area.sBasic.sPdPOOL.u32MaxNumOfAvailablePds);
 +    umi_params->numOfAllocatedRxHds =
