@@ -1,0 +1,23 @@
+From: Codex <codex@openai.com>
+Subject: [PATCH] iwlwav: restore legacy UMI message numbering
+
+Older WAV600 GEN6 firmware uses the original UMI message table which contains
+UMI_MAN_GENERIC_MAC immediately after UMI_MAN_SET_WMM_PARAMETERS.  Newer driver
+sources removed that enum entry, shifting every later request, confirmation
+and indication ID down by one (for example HW dependent config moved from
+0x040F to 0x040E), so the OEM firmware does not answer the new IDs.
+
+Keep the removed slot in the enum so all shared manager, debug, data and BSS
+message IDs again match the OEM firmware.  No code sends this legacy command;
+it only preserves the message numbering.
+
+--- a/wireless/shared_mbss_mac/mhi_umi.h
++++ b/wireless/shared_mbss_mac/mhi_umi.h
+@@ -439,6 +439,7 @@
+ 	UMI_MAN_SET_BCL_VALUE, 					// UMI_BCL_REQUEST
+ 	UMI_MAN_QUERY_BCL_VALUE, 				// UMI_BCL_REQUEST
+ 	UMI_MAN_SET_WMM_PARAMETERS, 			// UMI_SET_WMM_PARAMETERS
++	UMI_MAN_GENERIC_MAC, 					// Legacy UMI message retained for OEM IDs
+ 	UMI_MAN_SW_RESET_MAC, 					// None
+ 	UMI_DATA_PATH_INIT, 					// UMI_DATA_PATH_INIT_PARAMS
+ 	UMI_MAN_PVT_READ,						// UMI_PVT
