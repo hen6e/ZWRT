@@ -36,7 +36,7 @@ reading back a legacy vector area.
    /* cleanup cached values */
    memset (&hw->chi_area, 0, sizeof(hw->chi_area));
  
-@@ -3962,7 +3969,37 @@
+@@ -3962,7 +3969,38 @@
    else
    {
      _wave_hw_cfg_nosnooping_set(hw, PCIE_NO_SNOOPING_MODE_DISABLE);
@@ -46,6 +46,7 @@ reading back a legacy vector area.
 +    VECTOR_AREA_EXTENSION_HEADER cfg_hdr;
 +    uint32 legacy_cfg[6];
 +
++    ILOG0_V("Writing legacy GEN6 CHI vector area (0x1bc bytes)");
 +    memset(legacy_chi, 0, sizeof(legacy_chi));
 +    memset(&cfg_hdr, 0, sizeof(cfg_hdr));
 +    cfg_hdr.u32ExtensionMagic = HOST_EXTENSION_MAGIC;
