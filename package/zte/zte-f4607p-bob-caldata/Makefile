@@ -21,6 +21,10 @@ define Package/zte-f4607p-bob-caldata/description
   Installed as a calibrated userspace override for zte-pon-calibrate.
 endef
 
+define Build/Compile
+	true
+endef
+
 define Package/zte-f4607p-bob-caldata/install
 	$(INSTALL_DIR) $(1)/etc/zte-pon/bob
 	$(INSTALL_DATA) ./files/BOB_GN25L95_GPON.bin \
