@@ -22,8 +22,7 @@ define Device/zte_f4607p
   KERNEL = kernel-bin | gzip | fit-64bit gzip $$(KDIR)/image-$$(firstword $$(DEVICE_DTS)).dtb
   # Wired/PON bring-up, panel LEDs and physical keys only; no Wi-Fi stack.
   DEVICE_PACKAGES += \
-	kmod-leds-zx279133-sr \
-	zte-f4607p-bob-caldata
+	kmod-leds-zx279133-sr
   SUPPORTED_DEVICES := zte,f4607p zte,zxhn-f4607p zte,f7607p zte,zxhn-f7607p
 
   # RAM-only until flash persistence and rollback are verified on hardware.

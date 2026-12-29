@@ -241,6 +241,9 @@
 &pon_port {
 	txp-gpios = <&gpio2 2 GPIO_ACTIVE_LOW>;
 	opsd-gpios = <&gpio2 1 GPIO_ACTIVE_LOW>;
+	/* Single GN28L97-family BOSA: primary management bus is SoC I2C0. */
+	zte,pri-i2c = <&i2c0>;
+	zte,supported-pon-modes = "xgpon", "10gepon_asym";
 };
 
 &spifc {
